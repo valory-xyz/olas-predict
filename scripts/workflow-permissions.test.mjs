@@ -74,6 +74,11 @@ test('a workflow-level permissions block does not replace job-level ones', () =>
   assert.deepEqual(jobsMissingPermissions(lines), ['open']);
 });
 
+test('a workflow with no parseable jobs fails instead of passing', () => {
+  const lines = ['jobs:', '    build:', '      runs-on: ubuntu-latest'];
+  assert.throws(() => jobsMissingPermissions(lines), /no jobs parsed/);
+});
+
 test('scanJobs ignores permissions nested below the job level', () => {
   const lines = [
     'jobs:',
