@@ -60,6 +60,11 @@ test('scanJobs reports a job without permissions', () => {
   assert.deepEqual(scanJobs(lines), { jobs: ['locked', 'open'], missing: ['open'] });
 });
 
+test('scanJobs requires job-level permissions when the workflow sets its own', () => {
+  const lines = ['permissions: write-all', 'jobs:', '  open:', '    runs-on: ubuntu-latest'];
+  assert.deepEqual(scanJobs(lines), { jobs: ['open'], missing: ['open'] });
+});
+
 const workflowFiles = readdirSync(WORKFLOWS_DIR).filter((name) => /\.ya?ml$/.test(name));
 
 test('workflows directory holds at least one workflow', () => {
@@ -69,7 +74,6 @@ test('workflows directory holds at least one workflow', () => {
 for (const name of workflowFiles) {
   test(`${name}: every job declares its token permissions`, () => {
     const lines = readFileSync(new URL(name, WORKFLOWS_DIR), 'utf8').split('\n');
-    if (lines.some((line) => line.startsWith('permissions:'))) return;
 
     const { jobs, missing } = scanJobs(lines);
     assert.ok(jobs.length > 0, `${name}: no jobs parsed under jobs:`);
