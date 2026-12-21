@@ -11,6 +11,7 @@ const WORKFLOWS_DIR = new URL('../.github/workflows/', import.meta.url);
 const JOB_KEY = /^ {2}([A-Za-z0-9_-]+):\s*(#.*)?$/;
 const JOB_PERMISSIONS = /^ {4}permissions:/;
 const TOP_LEVEL_KEY = /^[A-Za-z]/;
+const JOB_INDENT = /^ {2}[^ #]/;
 
 const scanJobs = (lines) => {
   const jobs = [];
@@ -38,6 +39,8 @@ const scanJobs = (lines) => {
       job = jobMatch[1];
       jobs.push(job);
       hasPermissions = false;
+    } else if (JOB_INDENT.test(line)) {
+      throw new Error(`unrecognised job line: ${line}`);
     } else if (JOB_PERMISSIONS.test(line)) {
       hasPermissions = true;
     }
@@ -63,6 +66,17 @@ test('scanJobs reports a job without permissions', () => {
 test('scanJobs requires job-level permissions when the workflow sets its own', () => {
   const lines = ['permissions: write-all', 'jobs:', '  open:', '    runs-on: ubuntu-latest'];
   assert.deepEqual(scanJobs(lines), { jobs: ['open'], missing: ['open'] });
+});
+
+test('scanJobs rejects a job key it cannot parse', () => {
+  for (const key of ['  "quoted":', '  flow: { runs-on: x }', '  anchored: &anchor']) {
+    assert.throws(() => scanJobs(['jobs:', key, '    runs-on: x']), /unrecognised job line/);
+  }
+});
+
+test('scanJobs skips comments at job indentation', () => {
+  const lines = ['jobs:', '  # a note', '  locked:', '    permissions: {}'];
+  assert.deepEqual(scanJobs(lines), { jobs: ['locked'], missing: [] });
 });
 
 const workflowFiles = readdirSync(WORKFLOWS_DIR).filter((name) => /\.ya?ml$/.test(name));
