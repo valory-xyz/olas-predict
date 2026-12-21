@@ -49,6 +49,12 @@ const scanJobs = (lines) => {
   return { jobs, missing };
 };
 
+const jobsMissingPermissions = (lines) => {
+  const { jobs, missing } = scanJobs(lines);
+  assert.ok(jobs.length > 0, 'no jobs parsed under jobs:');
+  return missing;
+};
+
 test('scanJobs reports a job without permissions', () => {
   const lines = [
     'jobs:',
@@ -63,9 +69,9 @@ test('scanJobs reports a job without permissions', () => {
   assert.deepEqual(scanJobs(lines), { jobs: ['locked', 'open'], missing: ['open'] });
 });
 
-test('scanJobs requires job-level permissions when the workflow sets its own', () => {
+test('a workflow-level permissions block does not replace job-level ones', () => {
   const lines = ['permissions: write-all', 'jobs:', '  open:', '    runs-on: ubuntu-latest'];
-  assert.deepEqual(scanJobs(lines), { jobs: ['open'], missing: ['open'] });
+  assert.deepEqual(jobsMissingPermissions(lines), ['open']);
 });
 
 test('scanJobs ignores permissions nested below the job level', () => {
@@ -105,9 +111,6 @@ test('workflows directory holds at least one workflow', () => {
 for (const name of workflowFiles) {
   test(`${name}: every job declares its token permissions`, () => {
     const lines = readFileSync(new URL(name, WORKFLOWS_DIR), 'utf8').split('\n');
-
-    const { jobs, missing } = scanJobs(lines);
-    assert.ok(jobs.length > 0, `${name}: no jobs parsed under jobs:`);
-    assert.deepEqual(missing, []);
+    assert.deepEqual(jobsMissingPermissions(lines), []);
   });
 }
