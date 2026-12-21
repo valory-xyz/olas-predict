@@ -1,0 +1,78 @@
+#!/usr/bin/env node
+// Parses on the workflows' two-space indentation so no YAML parser dependency is needed.
+
+/* eslint-disable no-undef -- standalone test module: uses JS built-in globals (works across legacy + flat eslint configs) */
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+
+const WORKFLOWS_DIR = new URL('../.github/workflows/', import.meta.url);
+
+const JOB_KEY = /^ {2}([A-Za-z0-9_-]+):\s*(#.*)?$/;
+const JOB_PERMISSIONS = /^ {4}permissions:/;
+const TOP_LEVEL_KEY = /^[A-Za-z]/;
+
+const scanJobs = (lines) => {
+  const jobs = [];
+  const missing = [];
+  let inJobs = false;
+  let job = null;
+  let hasPermissions = false;
+
+  const closeJob = () => {
+    if (job && !hasPermissions) missing.push(job);
+    job = null;
+  };
+
+  for (const line of lines) {
+    if (TOP_LEVEL_KEY.test(line)) {
+      closeJob();
+      inJobs = line.startsWith('jobs:');
+      continue;
+    }
+    if (!inJobs) continue;
+
+    const jobMatch = line.match(JOB_KEY);
+    if (jobMatch) {
+      closeJob();
+      job = jobMatch[1];
+      jobs.push(job);
+      hasPermissions = false;
+    } else if (JOB_PERMISSIONS.test(line)) {
+      hasPermissions = true;
+    }
+  }
+  closeJob();
+  return { jobs, missing };
+};
+
+test('scanJobs reports a job without permissions', () => {
+  const lines = [
+    'jobs:',
+    '  locked:',
+    '    permissions:',
+    '      contents: read',
+    '  open:',
+    '    runs-on: ubuntu-latest',
+    '    steps:',
+    '      - run: echo',
+  ];
+  assert.deepEqual(scanJobs(lines), { jobs: ['locked', 'open'], missing: ['open'] });
+});
+
+const workflowFiles = readdirSync(WORKFLOWS_DIR).filter((name) => /\.ya?ml$/.test(name));
+
+test('workflows directory holds at least one workflow', () => {
+  assert.ok(workflowFiles.length > 0);
+});
+
+for (const name of workflowFiles) {
+  test(`${name}: every job declares its token permissions`, () => {
+    const lines = readFileSync(new URL(name, WORKFLOWS_DIR), 'utf8').split('\n');
+    if (lines.some((line) => line.startsWith('permissions:'))) return;
+
+    const { jobs, missing } = scanJobs(lines);
+    assert.ok(jobs.length > 0, `${name}: no jobs parsed under jobs:`);
+    assert.deepEqual(missing, []);
+  });
+}
