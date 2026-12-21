@@ -68,6 +68,23 @@ test('scanJobs requires job-level permissions when the workflow sets its own', (
   assert.deepEqual(scanJobs(lines), { jobs: ['open'], missing: ['open'] });
 });
 
+test('scanJobs ignores permissions nested below the job level', () => {
+  const lines = [
+    'jobs:',
+    '  open:',
+    '    steps:',
+    '      - uses: some/action',
+    '        with:',
+    '          permissions: write',
+  ];
+  assert.deepEqual(scanJobs(lines), { jobs: ['open'], missing: ['open'] });
+});
+
+test('scanJobs stops at the next top-level key after jobs', () => {
+  const lines = ['jobs:', '  open:', '    runs-on: x', 'other:', '  later:', '    permissions: {}'];
+  assert.deepEqual(scanJobs(lines), { jobs: ['open'], missing: ['open'] });
+});
+
 test('scanJobs rejects a job key it cannot parse', () => {
   for (const key of ['  "quoted":', '  flow: { runs-on: x }', '  anchored: &anchor']) {
     assert.throws(() => scanJobs(['jobs:', key, '    runs-on: x']), /unrecognised job line/);
