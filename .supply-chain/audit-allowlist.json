@@ -10,15 +10,5 @@
     "added": "YYYY-MM-DD when added — REQUIRED",
     "review": "YYYY-MM-DD by which the entry must be re-evaluated — REQUIRED"
   },
-  "entries": [
-    {
-      "id": 1243066,
-      "ghsa": "GHSA-mrhx-c7xc-m3w5",
-      "package": "zod",
-      "severity": "high",
-      "reason": "Not reachable: the site never imports zod and it is absent from the built output. graphql-request installs it only for its `graffle` CLI, which we never run; abitype (via viem) imports it only in its optional `abitype/zod` entry point, which nothing loads. The fix is 4.x only, while graphql-request, @molt/command and alge all require ^3. Re-evaluate if graphql-request or viem is bumped, or anything here starts importing zod or abitype/zod.",
-      "added": "2026-12-24",
-      "review": "2027-03-24"
-    }
-  ]
+  "entries": []
 }
