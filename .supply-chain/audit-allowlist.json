@@ -10,5 +10,15 @@
     "added": "YYYY-MM-DD when added — REQUIRED",
     "review": "YYYY-MM-DD by which the entry must be re-evaluated — REQUIRED"
   },
-  "entries": []
+  "entries": [
+    {
+      "id": 1243066,
+      "ghsa": "GHSA-mrhx-c7xc-m3w5",
+      "package": "zod",
+      "severity": "high",
+      "reason": "Not reachable: the site never imports zod. It is only in the tree through graphql-request, whose `graffle` CLI (build/cli/generate.js) is the sole file importing it, directly or via @molt/command, and we never run that CLI. The fix is 4.x only, while graphql-request, @molt/command and alge all require ^3. Re-evaluate if graphql-request is bumped or anything here starts importing zod.",
+      "added": "2026-12-24",
+      "review": "2027-03-24"
+    }
+  ]
 }
