@@ -65,6 +65,17 @@
     "typescript": "5.4.5"
   },
   "resolutions": {
+    "**/@babel/core/semver": "6.3.2",
+    "**/@babel/helper-compilation-targets/semver": "6.3.2",
+    "**/@babel/helper-create-class-features-plugin/semver": "6.3.2",
+    "**/@npmcli/fs/semver": "7.8.6",
+    "**/@typescript-eslint/typescript-estree/semver": "7.8.6",
+    "**/eslint-plugin-import/semver": "6.3.2",
+    "**/eslint-plugin-react/semver": "6.3.2",
+    "**/license-checker-rseidelsohn/semver": "7.8.6",
+    "**/normalize-package-data/semver": "7.8.6",
+    "**/read-installed-packages/semver": "7.8.6",
+    "**/sharp/semver": "7.8.6",
     "@babel/runtime": "7.26.10",
     "base-x": "5.0.1",
     "braces": "3.0.3",
